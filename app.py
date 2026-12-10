@@ -7,7 +7,7 @@ from flask_wtf.csrf import CSRFProtect
 import os
 from dotenv import load_dotenv
 
-app = Flask(__name__)
+app = Flask(__name__, instance_path="/tmp/instance")
 
 load_dotenv()
 
@@ -18,7 +18,14 @@ app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY is not configured!")
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
+
+database_url = os.getenv("DATABASE_URL")
+
+if database_url:
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+else:
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
+
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
