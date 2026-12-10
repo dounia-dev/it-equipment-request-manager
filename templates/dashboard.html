@@ -87,7 +87,7 @@
                 </a>
                 {% if current_user.role == "ADMIN" and t.status == "OFFEN" %}
                 <form method="post" action="/tickets/{{ t.id }}/validate" class="d-inline">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
                     <button class="btn btn-sm btn-primary">Validieren</button>
                 </form>
                 <form method="post" action="/tickets/{{ t.id }}/reject" class="d-inline">
