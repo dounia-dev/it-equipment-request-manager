@@ -4,8 +4,20 @@ from flask_login import (
 )
 from models import db, User, Ticket, TicketHistory, Comment
 from flask_wtf.csrf import CSRFProtect
+import os
+from dotenv import load_dotenv
+
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "change-me-later"
+
+load_dotenv()
+
+DEBUG_MODE = os.getenv("FLASK_DEBUG") == "1"
+app.config["DEBUG"] = DEBUG_MODE
+
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY is not configured!")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///app.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -24,17 +36,27 @@ def load_user(user_id):
 
 
 def seed_users():
+    if not app.config["DEBUG"]:
+        return
+
     if User.query.count() > 0:
         return
+
     test_users = [
         ("U001", "Test User", "user123", "USER"),
         ("A001", "Test Admin", "admin123", "ADMIN"),
         ("S001", "Test Supplier", "supplier123", "SUPPLIER"),
     ]
+
     for matricule, name, password, role in test_users:
-        u = User(matricule=matricule, name=name, role=role)
-        u.set_password(password)
-        db.session.add(u)
+        user = User(
+            matricule=matricule,
+            name=name,
+            role=role
+        )
+        user.set_password(password)
+        db.session.add(user)
+
     db.session.commit()
 
 
@@ -95,10 +117,11 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 @login_required
 def logout():
     logout_user()
+    flash("Du wurdest erfolgreich abgemeldet.")
     return redirect(url_for("login"))
 
 
@@ -152,15 +175,40 @@ def new_ticket():
         return redirect(url_for("dashboard"))
 
     if request.method == "POST":
+        kind = request.form.get("kind", "").strip()
+        priority = request.form.get("priority", "").strip()
+        equipment_type = request.form.get("equipment_type", "").strip()
+        description = request.form.get("description", "").strip()
+
+        allowed_kinds = ["DEMAND", "CHANGE"]
+        allowed_priorities = ["NIEDRIG", "MITTEL", "HOCH"]
+        allowed_equipment = ["Laptop", "PC", "Smartphone", "Drucker"]
+
+        if kind not in allowed_kinds:
+            flash("Ungültige Ticket-Art.")
+            return render_template("new_ticket.html"), 400
+
+        if priority not in allowed_priorities:
+            flash("Ungültige Priorität.")
+            return render_template("new_ticket.html"), 400
+
+        if equipment_type not in allowed_equipment:
+            flash("Ungültiger Gerätetyp.")
+            return render_template("new_ticket.html"), 400
+
+        if len(description) > 1000:
+            flash("Die Beschreibung darf maximal 1000 Zeichen enthalten.")
+            return render_template("new_ticket.html"), 400
+
         t = Ticket(
             user_id=current_user.id,
-            kind=request.form["kind"],
-            equipment_type=request.form["equipment_type"],
-            priority=request.form.get("priority", "MITTEL"),
-            description=request.form["description"].strip(),
-        )
+            kind=kind,
+            equipment_type=equipment_type,
+            priority=priority,
+            description=description,
+    )
         db.session.add(t)
-        db.session.flush()          # damit t.id existiert
+        db.session.flush()         
         log_history(t, None, "OFFEN")
         db.session.commit()
         flash("Ticket wurde erstellt.")
@@ -184,7 +232,6 @@ def ticket_detail(ticket_id):
 def validate_ticket(ticket_id):
     change_status(ticket_id, "ADMIN", "OFFEN", "VALIDIERT")
     return redirect(url_for("dashboard"))
-
 
 @app.route("/tickets/<int:ticket_id>/reject", methods=["POST"])
 @login_required
@@ -223,4 +270,4 @@ with app.app_context():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=DEBUG_MODE)
