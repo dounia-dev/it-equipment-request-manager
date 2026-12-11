@@ -181,3 +181,13 @@ def test_user_cannot_view_another_users_ticket(client, app):
 
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/dashboard")
+
+def test_csrf_rejects_post_without_token(client, app):
+    app.config["WTF_CSRF_ENABLED"] = True
+
+    response = client.post("/login", data={
+        "matricule": "U001",
+        "password": "user123"
+    })
+
+    assert response.status_code == 400
