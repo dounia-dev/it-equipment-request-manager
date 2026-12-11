@@ -5,3 +5,4 @@ instance/
 *.db
 .env
 .vscode/
+create_admin.py
