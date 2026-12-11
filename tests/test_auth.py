@@ -191,3 +191,79 @@ def test_csrf_rejects_post_without_token(client, app):
     })
 
     assert response.status_code == 400
+
+
+def test_user_can_search_tickets(client, app):
+    with app.app_context():
+        user = User.query.filter_by(matricule="U001").first()
+
+        ticket1 = Ticket(
+            user_id=user.id,
+            kind="DEMAND",
+            equipment_type="Laptop",
+            description="Unique laptop search test",
+            priority="HOCH",
+            status="OFFEN"
+        )
+
+        ticket2 = Ticket(
+            user_id=user.id,
+            kind="DEMAND",
+            equipment_type="PC",
+            description="Different computer request",
+            priority="MITTEL",
+            status="OFFEN"
+        )
+
+        db.session.add_all([ticket1, ticket2])
+        db.session.commit()
+
+    client.post("/login", data={
+        "matricule": "U001",
+        "password": "user123"
+    })
+
+    response = client.get("/dashboard?q=Unique laptop")
+
+    assert response.status_code == 200
+    assert b"Unique laptop search test" in response.data
+    assert b"Different computer request" not in response.data
+
+
+def test_user_can_filter_tickets_by_status_and_priority(client, app):
+    with app.app_context():
+        user = User.query.filter_by(matricule="U001").first()
+
+        ticket1 = Ticket(
+            user_id=user.id,
+            kind="DEMAND",
+            equipment_type="Laptop",
+            description="High priority validated ticket",
+            priority="HOCH",
+            status="VALIDIERT"
+        )
+
+        ticket2 = Ticket(
+            user_id=user.id,
+            kind="DEMAND",
+            equipment_type="PC",
+            description="Medium priority open ticket",
+            priority="MITTEL",
+            status="OFFEN"
+        )
+
+        db.session.add_all([ticket1, ticket2])
+        db.session.commit()
+
+    client.post("/login", data={
+        "matricule": "U001",
+        "password": "user123"
+    })
+
+    response = client.get(
+        "/dashboard?status=VALIDIERT&priority=HOCH"
+    )
+
+    assert response.status_code == 200
+    assert b"High priority validated ticket" in response.data
+    assert b"Medium priority open ticket" not in response.data
