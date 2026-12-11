@@ -31,7 +31,7 @@ def app():
             test_users = [
                 ("U001", "Test User", "user123", "USER"),
                 ("A001", "Test Admin", "admin123", "ADMIN"),
-                ("S001", "Test Supplier", "admin123", "SUPPLIER"),
+                ("S001", "Test Supplier", "supplier123", "SUPPLIER"),
             ]
 
             for matricule, name, password, role in test_users:

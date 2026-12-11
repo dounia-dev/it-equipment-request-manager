@@ -7,7 +7,7 @@ from flask_wtf.csrf import CSRFProtect
 import os
 from dotenv import load_dotenv
 
-app = Flask(__name__, instance_path="/tmp/instance")
+app = Flask(__name__, instance_path=os.path.abspath("/tmp/instance"))
 
 load_dotenv()
 
