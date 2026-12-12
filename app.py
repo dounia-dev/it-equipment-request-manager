@@ -15,6 +15,11 @@ DEBUG_MODE = os.getenv("FLASK_DEBUG") == "1"
 app.config["DEBUG"] = DEBUG_MODE
 
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=not DEBUG_MODE,
+)
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("SECRET_KEY is not configured!")
