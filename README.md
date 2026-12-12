@@ -137,18 +137,20 @@ pytest -v
 ## Live Demo
 
 [Open the deployed application](https://it-equipment-request-manager-zeta.vercel.app)
-
 ### Demo Login Credentials
 
 Use the following accounts to test the live application:
 
 | Role | Matricule | Password |
 |---|---|---|
-| User | U001 | user123 |
 | Admin | A001 | admin123 |
+| User | U001 | users123 |
 | Supplier | S001 | supplier123 |
+| User | U002 | users456 |
 
-Each account provides access to different features according to its role. Feel free to explore the application!
+Each account provides access to different features according to its role.
+
+**Note:** These are public demo accounts intended exclusively for testing the application. Do not use them for real or sensitive data.
 
 ## Developer
 
